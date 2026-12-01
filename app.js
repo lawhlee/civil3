@@ -3,7 +3,8 @@
 const data=window.PRACTICE_BANK, C=window.TrainerCore, main=document.querySelector("main");
 if(!data||!C){main.innerHTML='<p>문항을 불러오지 못했습니다. 페이지를 새로고침해 주세요.</p>';return;}
 const B=C.makeBank(data), marks="①②③④⑤", storageKey="civil3-november.practice.v1";
-const questionCount=data.questions.length, conceptCount=data.questions.filter(q=>q.concept).length, caseCount=questionCount-conceptCount;
+const originals=data.questions.filter(q=>!q.oxOnly);
+const questionCount=originals.length, conceptCount=originals.filter(q=>q.concept).length, caseCount=questionCount-conceptCount;
 const papers={all:"상·하편 전체",upper:"상편",lower:"하편"};
 const paperOf=q=>q.paper||"upper";
 const questionLabel=q=>papers[paperOf(q)]+" "+(q.number??q.id)+"번";
@@ -38,13 +39,13 @@ function completed(s){return Object.keys(s.answers).length;}
 function modeBtn(mode,name,sub,disabled,chosen){return '<button class="mode '+(chosen?'on':'')+'" type="button" data-do="cfg" data-k="mode" data-v="'+mode+'" aria-pressed="'+chosen+'" '+(disabled?'disabled':'')+'><span class="radio"></span><span>'+name+'<span class="sub">'+sub+'</span></span></button>';}
 function home(){
  const {p,types,size}=counts(),off=cfg.scope==="case",active=state.active,answers=Object.values(state.attempts),wrongs=answers.filter(x=>!x.lastCorrect).length;
- const selected=data.questions.filter(q=>cfg.paper==="all"||paperOf(q)===cfg.paper);
- const concepts=selected.filter(q=>q.concept).length;
- return '<section class="hero"><div class="hero-copy"><div class="eyebrow">'+icon("book")+'물권법</div><h1>민법 III 연습문제</h1><p>공동소유 · 명의신탁 · 저당권 · 법정지상권 · 유치권</p><div class="metrics"><span>전체 <strong>'+questionCount+'문항</strong></span><span>개념형 <strong>'+conceptCount+'</strong></span><span>사례형 <strong>'+caseCount+'</strong></span></div></div><div class="hero-art" aria-hidden="true"><div class="book-scene"><div class="exam-sheet"></div><div class="book"><span class="ribbon"></span><div class="book-cover"><span class="book-title">민법 III</span><span class="book-sub">연습문제</span></div></div></div></div></section>'+
+ const selected=originals.filter(q=>cfg.paper==="all"||paperOf(q)===cfg.paper);
+ const concepts=selected.filter(q=>q.concept).length, onlyUpperCases=cfg.paper==="upper"&&off;
+ return '<section class="hero"><div class="hero-copy"><div class="eyebrow">'+icon("book")+'물권법</div><h1>민법 III 연습문제</h1><p>공동소유 · 명의신탁 · 저당권 · 법정지상권 · 유치권</p><div class="metrics"><span>원문 <strong>'+questionCount+'문항</strong></span><span>개념형 <strong>'+conceptCount+'</strong></span><span>사례형 <strong>'+caseCount+'</strong></span></div></div><div class="hero-art" aria-hidden="true"><div class="book-scene"><div class="exam-sheet"></div><div class="book"><span class="ribbon"></span><div class="book-cover"><span class="book-title">민법 III</span><span class="book-sub">연습문제</span></div></div></div></div></section>'+
  '<div class="grid-home"><section class="panel"><div class="panelhead"><span class="iconbox">'+icon("sliders")+'</span><h2>연습 세트 설정</h2></div>'+
  '<fieldset class="confgroup"><legend>문제지</legend><div class="segments">'+Object.entries(papers).map(([k,v])=>configKey("paper",k,v)).join("")+'</div></fieldset>'+
  '<fieldset class="confgroup"><legend>문항 범위</legend><div class="segments">'+configKey("scope","all",'전체 <small>'+selected.length+'</small>')+configKey("scope","concept",'개념형 <small>'+concepts+'</small>')+configKey("scope","case",'사례형 <small>'+(selected.length-concepts)+'</small>')+'</div></fieldset>'+
- '<fieldset class="confgroup"><legend>개념형 풀이 방식</legend><div class="modes">'+modeBtn("mc","원문 객관식","원래의 다섯 선택지",off,off||cfg.mode==="mc")+modeBtn("ox","선지별 O/X","지문 하나씩 판단",off,!off&&cfg.mode==="ox")+'</div>'+(off?'<p class="note">사례형은 사실관계와 선택지를 함께 보고 원문 객관식으로 풉니다.</p>':'')+'</fieldset>'+
+ '<fieldset class="confgroup"><legend>풀이 방식</legend><div class="modes">'+modeBtn("mc","원문 객관식","원래의 다섯 선택지",false,onlyUpperCases||cfg.mode==="mc")+modeBtn("ox","선지별 O/X","지문 하나씩 판단",onlyUpperCases,!onlyUpperCases&&cfg.mode==="ox")+'</div>'+(cfg.paper!=="upper"&&!off?'<p class="note">하편 20번 ①~③은 선지별 O/X에서만 출제됩니다.</p>':'')+((cfg.paper!=="lower"&&cfg.mode==="ox"&&cfg.scope!=="concept")||onlyUpperCases?'<p class="note">상편 사례형은 원문 객관식으로 출제됩니다.</p>':'')+'</fieldset>'+
  '<div class="switchrow"><div><strong id="variant-label">변형문제 포함</strong><small id="variant-help">'+(off?'개념형을 포함한 세트에서 선택할 수 있습니다.':(cfg.mode==="ox"?'조건이나 결론을 바꾼 개념 지문을 추가합니다.':'변형한 개념 지문을 조합한 객관식을 추가합니다.'))+'</small></div><button class="toggle '+(!off&&cfg.variant?'on':'')+'" data-do="variant" type="button" role="switch" aria-checked="'+(!off&&cfg.variant)+'" aria-labelledby="variant-label" aria-describedby="variant-help" '+(off?'disabled':'')+'></button></div>'+
  '<div class="options"><label>문항 수 '+select("size",[["all","전체"],["10","10문제"],["20","20문제"]])+'</label><label>순서 '+select("order",[["seq","문항순"],["rand","무작위"]])+'</label></div></section>'+
  '<aside><section class="summarybox"><div class="summarytop"><span class="iconbox">'+icon("stack")+'</span><h2>이번 연습</h2></div><div class="countrow"><span>'+scopeLabel()+' · '+(cfg.order==="seq"?'문항순':'무작위')+'</span><span class="count">'+size+'<small>문제</small></span></div><div class="breakdown">'+Object.entries(types).map(([k,v])=>'<div><span>'+C.forms[k]+'</span><strong>'+v+'문제</strong></div>').join('')+(size<p.length?'<div><span>위 '+p.length+'문제 중 출제</span><strong>'+size+'문제</strong></div>':'')+'</div>'+
@@ -95,22 +96,28 @@ function questionNav(s,position){
  const next=action("next","다음 문제","secondary",s.pos===s.ids.length-1?"disabled":"");
  return '<nav class="question-nav" aria-label="문제 이동 ('+position+')">'+prev+next+'</nav>';
 }
+function oxRead(it){
+ const q=it.q, original=it.kind==="ox";
+ const context=original?(q.oxContext||(q.id===33?"비법인사단 A의 대표자는 甲이다.":"")):"";
+ return (context?'<div class="passage">'+esc(context)+'</div>':'')+
+  (original&&q.figures?figureTable(q.figures):'')+'<div class="oxprompt">'+esc(it.s.text)+'</div>';
+}
 function quiz(){
  const s=state.active;if(!s)return '<section class="recap empty"><h1>진행 중인 세트가 없습니다</h1><a class="primary" href="#home">연습 세트 설정</a></section>';
  const it=B.items.get(s.ids[s.pos]),q=it.q,a=s.answers[it.id],sel=a?.choice??s.drafts[it.id],isox=!!it.s;
  let question;
- if(isox){const ctx=q.oxContext&&it.kind==="ox"?'<div class="passage">'+esc(q.oxContext)+'</div>':q.id===33&&it.kind==="ox"?'<div class="passage">비법인사단 A의 대표자는 甲이다.</div>':'';question=ctx+'<div class="oxprompt">'+esc(it.s.text)+'</div>';}
+ if(isox)question=oxRead(it);
  else if(it.kind==="vm")question='<div class="stem">다음 지문 중 옳은 것을 모두 고른 것은? (다툼이 있는 경우 판례에 의함)</div>'+stmtbox(q.variants,true);
  else question=origRead(q);
  const done=completed(s),all=done===s.ids.length;
- return '<div class="quizgrid"><section class="quizcard"><div class="qtop"><span class="tag">'+(q.concept?'개념형':'사례형')+'</span><span class="tag '+(it.kind.startsWith("v")?'alt':'gray')+'">'+C.forms[it.kind]+'</span><span class="qnumber">세트 '+(s.pos+1)+' / '+s.ids.length+'</span></div><div class="question-heading"><h1>'+questionLabel(q)+(isox?' · '+esc(it.s.label):'')+'</h1>'+questionNav(s,'상단')+'</div>'+question+optionList(it,sel,!!a)+(a?feedback(it,a):'')+
+ return '<div class="quizgrid"><section class="quizcard"><div class="qtop"><span class="tag">'+(q.oxOnly?'O/X 전용':q.concept?'개념형':'사례형')+'</span><span class="tag '+(it.kind.startsWith("v")?'alt':'gray')+'">'+C.forms[it.kind]+'</span><span class="qnumber">세트 '+(s.pos+1)+' / '+s.ids.length+'</span></div><div class="question-heading"><h1>'+questionLabel(q)+(isox?' · '+esc(it.s.label):'')+'</h1>'+questionNav(s,'상단')+'</div>'+question+optionList(it,sel,!!a)+(a?feedback(it,a):'')+
  '<div class="quizactions">'+questionNav(s,'하단')+(!a?action("grade","정답 확인","primary endaction",sel==null?"disabled":""):all?action("finish","결과 보기","primary endaction"):s.pos===s.ids.length-1?action("ungraded","미채점 문제로","secondary endaction"):"")+'</div></section>'+
  '<aside class="summarybox quizside"><h2>세트 진행</h2><p class="note">'+esc(s.title)+' · '+done+' / '+s.ids.length+' 채점</p><div class="linebar"><i style="width:'+done/s.ids.length*100+'%"></i></div>'+
  '<div class="navgrid" aria-label="세트 내 문제 이동">'+s.ids.map((id,i)=>{const a=s.answers[id];return '<button class="'+(i===s.pos?'here ':'')+(a?(a.correct?'ok':'miss'):'')+'" data-do="jump" data-i="'+i+'" aria-label="'+(i+1)+'번째, '+esc(labelFor(B.items.get(id)))+', '+(a?(a.correct?'정답':'오답'):'미채점')+'" '+(i===s.pos?'aria-current="step"':'')+'>'+ (i+1)+'</button>';}).join('')+'</div><a class="linkbtn" href="#home">저장하고 설정으로</a></aside></div>';
 }
 function catalogRows(){
  const v=search.trim().toLowerCase();let qs=[...B.questions.values()].filter(q=>(catalogPaper==="all"||paperOf(q)===catalogPaper)&&(filter==="all"||q.concept===(filter==="concept"))&&(!v||String(q.number??q.id)===v||(!/^\d+$/.test(v)&&questionLabel(q).includes(v))||q.title.toLowerCase().includes(v)||(!/^\d+$/.test(v)&&q.stem.includes(v))));
- return qs.length?qs.map(q=>'<div class="entry"><span class="tag '+(q.concept?'':'gray')+'">'+(q.concept?'개념형':'사례형')+'</span><div class="info"><strong>'+questionLabel(q)+' · '+esc(q.title)+'</strong></div>'+action("single","원문","secondary",'data-q="'+q.id+'"')+(q.concept?action("singleox","O/X","secondary",'data-q="'+q.id+'"'):'')+'</div>').join(""):'<p class="note">조건에 맞는 문항이 없습니다.</p>';
+ return qs.length?qs.map(q=>'<div class="entry"><span class="tag '+(q.concept?'':'gray')+'">'+(q.oxOnly?'O/X 전용':q.concept?'개념형':'사례형')+'</span><div class="info"><strong>'+questionLabel(q)+' · '+esc(q.title)+'</strong></div>'+(q.oxOnly?'':action("single","원문","secondary",'data-q="'+q.id+'"'))+(q.ox?.length?action("singleox","O/X","secondary",'data-q="'+q.id+'"'):'')+'</div>').join(""):'<p class="note">조건에 맞는 문항이 없습니다.</p>';
 }
 function catalog(){return '<div class="screenhead"><div class="eyebrow">'+icon("list")+'민법 III 연습문제</div><h1>문항 목록</h1><p>문항을 선택해 원래 순서와 번호로 풀 수 있습니다.</p></div><div class="catalogtools"><select aria-label="문제지" data-paper>'+Object.entries(papers).map(([k,v])=>'<option value="'+k+'" '+(k===catalogPaper?'selected':'')+'>'+v+'</option>').join('')+'</select><select aria-label="문항 유형" data-filter>'+Object.entries(dict).map(([k,v])=>'<option value="'+k+'" '+(filter===k?'selected':'')+'>'+v+'</option>').join('')+'</select><input type="search" aria-label="문항 검색" placeholder="번호 또는 주제 검색" value="'+esc(search)+'" data-search></div><div class="entrylist" id="entries">'+catalogRows()+'</div>';}
 function wrongIds(){return Object.keys(state.attempts).filter(id=>B.items.has(id)&&!state.attempts[id].lastCorrect).sort((a,b)=>new Date(state.attempts[b].last)-new Date(state.attempts[a].last));}
@@ -129,7 +136,7 @@ function result(r){
  return '<div class="screenhead"><div class="eyebrow">'+icon("check")+'세트 결과</div><h1>'+esc(r.title)+'</h1><p>'+dateTxt(r.time)+' · '+(r.finished?'풀이 완료':'중간 종료')+(miss?' · 미채점 '+miss+'문제':'')+'</p></div>'+
  stats([[r.correct+' / '+r.answered,"맞힌 문제"],[(r.answered?Math.round(r.correct/r.answered*100):0)+'%',"정답률"],[wrong.length,"오답"]])+
  '<div class="quizactions">'+(wrong.length?action("retryresult","이 세트 오답 다시 풀기","primary"):'')+'<a href="#home" class="secondary">새 세트 설정</a></div>'+
- '<section class="recap" style="margin-top:20px"><h2>문제별 풀이 결과</h2>'+r.ids.filter(id=>r.answers[id]&&B.items.has(id)).map(id=>{const a=r.answers[id],it=B.items.get(id);return '<details><summary><span class="tag '+(a.correct?'green':'red')+'">'+(a.correct?'정답':'오답')+'</span> '+esc(labelFor(it))+' · '+esc(it.q.title)+'</summary><div class="passage">'+(it.s?esc(it.s.text):it.kind==="vm"?stmtbox(it.q.variants,true):origRead(it.q))+'</div>'+feedback(it,a,false)+'</details>';}).join("")+'</section>';
+ '<section class="recap" style="margin-top:20px"><h2>문제별 풀이 결과</h2>'+r.ids.filter(id=>r.answers[id]&&B.items.has(id)).map(id=>{const a=r.answers[id],it=B.items.get(id);return '<details><summary><span class="tag '+(a.correct?'green':'red')+'">'+(a.correct?'정답':'오답')+'</span> '+esc(labelFor(it))+' · '+esc(it.q.title)+'</summary><div class="passage">'+(it.s?oxRead(it):it.kind==="vm"?stmtbox(it.q.variants,true):origRead(it.q))+'</div>'+feedback(it,a,false)+'</details>';}).join("")+'</section>';
 }
 function render(){
  const key=page(),runId=key.startsWith("result/")?key.slice(7):null;
@@ -155,11 +162,11 @@ main.addEventListener("click",e=>{
  const s=state.active, id=s?.ids[s.pos], it=B.items.get(id), idx=Number(b.dataset.i), num=Number(b.dataset.q);
  if(k==="cfg")return refreshControl(b.dataset.k,b.dataset.v);
  if(k==="variant")return refreshControl("variant",!cfg.variant);
- if(k==="start")return start(B.draw(cfg),scopeLabel()+' · '+(cfg.scope==="case"?"원문 객관식":cfg.mode==="ox"?"선지별 O/X":"원문 객관식")+(cfg.scope!=="case"&&cfg.variant?" · 변형 포함":""));
+ if(k==="start")return start(B.draw(cfg),scopeLabel()+' · '+((cfg.paper!=="upper"||cfg.scope!=="case")&&cfg.mode==="ox"?"선지별 O/X":"원문 객관식")+(cfg.scope!=="case"&&cfg.variant?" · 변형 포함":""));
  if(k==="resume")return goto("quiz");
  if(k==="single"||k==="singleox"){
-  const ox=k==="singleox",scope=ox?"concept":filter;
-  const ids=B.pool({...C.defaults,paper:catalogPaper,scope,mode:ox?"ox":"mc"});
+  const ox=k==="singleox",scope=filter;
+  const ids=B.pool({...C.defaults,paper:catalogPaper,scope,mode:ox?"ox":"mc"}).filter(id=>!ox||B.items.get(id).kind==="ox");
   const pos=ids.indexOf(ox?num+"-ox-0":num+"-mc");
   if(pos>=0)start(ids,papers[catalogPaper]+" · "+dict[scope]+" · "+(ox?"선지별 O/X":"원문 객관식"),true,pos);
   return;

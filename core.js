@@ -20,15 +20,18 @@
   }
   function makeBank(data) {
     const items=new Map(), questions=new Map();
-    for(const q of data.questions){
+    for(const source of data.questions){
+      // Case propositions reuse the original adjudicated statement and its sources.
+      const q=!source.concept && source.oxContext ? {...source,ox:source.explain.map((row,i)=>({
+        ...row,truth:row.mark==="O",text:source.oxWording?.[i]??source.statements[i]?.text??source.choices[i]
+      }))} : source;
       questions.set(q.id,q);
       function put(kind,index,answer,extra={}){
         const id=q.id+"-"+kind+(index===null?"":"-"+index);
         items.set(id,{id,qid:q.id,q,kind,index,answer,...extra});
       }
-      put("mc",null,q.answer);
-      if(!q.concept)continue;
-      q.ox.forEach((s,i)=>put("ox",i,s.truth?0:1,{s}));
+      if(!q.oxOnly)put("mc",null,q.answer);
+      q.ox?.forEach((s,i)=>put("ox",i,s.truth?0:1,{s}));
       if(q.variants?.length){
         const vm=variantQuestion(q);put("vm",null,vm.answer,{choices:vm.choices});
         q.variants.forEach((s,i)=>put("vx",i,s.truth?0:1,{s}));
@@ -39,9 +42,9 @@
       for(const q of questions.values()){
         if(c.paper && c.paper!=="all" && (q.paper||"upper")!==c.paper)continue;
         if((c.scope==="case"&&q.concept)||(c.scope==="concept"&&!q.concept))continue;
-        if(q.concept&&c.mode==="ox"){
+        if(q.ox?.length&&c.mode==="ox"){
           q.ox.forEach((s,i)=>{ids.push(q.id+"-ox-"+i);if(c.variant&&items.has(q.id+"-vx-"+i))ids.push(q.id+"-vx-"+i);});
-        }else{
+        }else if(!q.oxOnly){
           ids.push(q.id+"-mc");if(c.variant&&q.concept&&items.has(q.id+"-vm"))ids.push(q.id+"-vm");
         }
       }
