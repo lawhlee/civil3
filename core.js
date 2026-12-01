@@ -32,7 +32,7 @@
       }
       if(!q.oxOnly)put("mc",null,q.answer);
       q.ox?.forEach((s,i)=>put("ox",i,s.truth?0:1,{s}));
-      if(q.variants?.length){
+      if(q.concept&&q.variants?.length){
         const vm=variantQuestion(q);put("vm",null,vm.answer,{choices:vm.choices});
         q.variants.forEach((s,i)=>put("vx",i,s.truth?0:1,{s}));
       }
