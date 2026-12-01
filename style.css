@@ -9,3 +9,7 @@
 .question-heading .question-nav .secondary:hover:not(:disabled){border-color:var(--line);background:#f4f6ff}
 .question-nav .secondary:disabled{opacity:.4}
 @media(max-width:385px){.question-nav .secondary{padding-inline:.55rem}.quizactions .endaction{padding-inline:.7rem}}
+
+.papers{position:relative;margin-left:auto}.papers summary{cursor:pointer;list-style:none}.papers summary::-webkit-details-marker{display:none}.papers[open]>div{position:absolute;z-index:5;right:0;top:100%;white-space:nowrap;padding:.4rem;background:white;border:1px solid #d8dce7;border-radius:.55rem;box-shadow:0 4px 16px #20254620}.papers a{display:block;padding:.55rem;color:#303971}.papers a:focus,.papers a:hover{background:#f0f1fa}
+.figures{min-width:610px}.figures caption{text-align:left;padding:.55rem 0;font-weight:650}.figures th,.figures td{white-space:nowrap}.catalogtools{flex-wrap:wrap}
+@media(max-width:700px){.papers .pdf{display:inline-flex}.papers summary{font-size:.8rem}.papers .ico{display:none}.catalogtools input{min-width:0}}

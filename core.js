@@ -2,7 +2,7 @@
 (function (host) {
   const codes = ["ㄱ","ㄴ","ㄷ","ㄹ","ㅁ"];
   const forms = {mc:"원문 객관식",ox:"원문 선지 O/X",vm:"변형 객관식",vx:"변형 O/X"};
-  const defaults = {scope:"all", mode:"mc", variant:false, size:"all", order:"seq"};
+  const defaults = {paper:"all", scope:"all", mode:"mc", variant:false, size:"all", order:"seq"};
   function mix(array, random = Math.random) {
     const a = [...array];
     for(let i=a.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}
@@ -37,6 +37,7 @@
     function pool(c) {
       const ids=[];
       for(const q of questions.values()){
+        if(c.paper && c.paper!=="all" && (q.paper||"upper")!==c.paper)continue;
         if((c.scope==="case"&&q.concept)||(c.scope==="concept"&&!q.concept))continue;
         if(q.concept&&c.mode==="ox"){
           q.ox.forEach((s,i)=>{ids.push(q.id+"-ox-"+i);if(c.variant&&items.has(q.id+"-vx-"+i))ids.push(q.id+"-vx-"+i);});
